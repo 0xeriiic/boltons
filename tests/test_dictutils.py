@@ -1,4 +1,6 @@
+import gc
 import sys
+import weakref
 import pytest
 
 from boltons.dictutils import OMD, OneToOne, ManyToMany, FrozenDict, subdict, FrozenHashError
@@ -607,9 +609,28 @@ def test_frozendict():
     assert excinfo.type is FrozenHashError
     with pytest.raises(TypeError) as excinfo2:
         {unfd: 'val'}
-    assert excinfo.value is excinfo2.value  # test cached exception
+    assert excinfo2.type is FrozenHashError
+    assert str(excinfo.value) == str(excinfo2.value)
+    assert excinfo.value is not excinfo2.value
 
     return
+
+
+def test_frozendict_failed_hash_does_not_keep_caller_locals():
+    class Payload:
+        pass
+
+    frozen = FrozenDict({'unhashable': []})
+
+    def try_hash():
+        payload = Payload()
+        with pytest.raises(FrozenHashError):
+            hash(frozen)
+        return weakref.ref(payload)
+
+    payload_ref = try_hash()
+    gc.collect()
+    assert payload_ref() is None
 
 
 @pytest.mark.skipif(sys.version_info < (3, 9), reason="requires python3.9 or higher")

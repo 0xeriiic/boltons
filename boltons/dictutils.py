@@ -1105,17 +1105,15 @@ class FrozenDict(dict):
 
     def __hash__(self):
         try:
-            ret = self._hash
+            return self._hash
         except AttributeError:
-            try:
-                ret = self._hash = hash(frozenset(self.items()))
-            except Exception as e:
-                ret = self._hash = FrozenHashError(e)
+            pass
 
-        if ret.__class__ is FrozenHashError:
-            raise ret
-
-        return ret
+        try:
+            self._hash = hash(frozenset(self.items()))
+        except Exception as e:
+            raise FrozenHashError(e) from e
+        return self._hash
 
     def __copy__(self):
         return self  # immutable types don't copy, see tuple's behavior
