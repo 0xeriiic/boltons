@@ -168,6 +168,16 @@ class Bits:
         self.val = val  # data is stored internally as integer
         self.len = len_
 
+    def __setattr__(self, name, value):
+        if name in Bits.__slots__ and hasattr(self, name):
+            raise AttributeError(f'Bits.{name} is read-only')
+        super().__setattr__(name, value)
+
+    def __delattr__(self, name):
+        if name in Bits.__slots__:
+            raise AttributeError(f'Bits.{name} is read-only')
+        super().__delattr__(name)
+
     def __getitem__(self, k):
         if type(k) is slice:
             return Bits(self.as_bin()[k])

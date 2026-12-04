@@ -1,6 +1,9 @@
+import copy
+import math
+import pickle
+
 from pytest import raises
 from boltons.mathutils import clamp, ceil, floor, Bits
-import math
 
 INF, NAN = float('inf'), float('nan')
 
@@ -157,3 +160,27 @@ def test_bits_rshift_past_width():
     assert len(shifted) == 0
     assert shifted.as_bin() == ''
     assert Bits('101') >> 1 == Bits('10')
+
+
+def test_bits_fields_cannot_change_after_construction():
+    bits = Bits('0010')
+    indexed = {bits: 'value'}
+
+    with raises(AttributeError):
+        bits.val = 4
+    with raises(AttributeError):
+        bits.len = 3
+    with raises(AttributeError):
+        del bits.val
+    with raises(AttributeError):
+        del bits.len
+
+    assert indexed[bits] == 'value'
+    assert bits.as_bin() == '0010'
+
+
+def test_bits_immutable_fields_can_be_restored_by_copy_and_pickle():
+    bits = Bits('0010')
+    assert copy.copy(bits) == bits
+    assert copy.deepcopy(bits) == bits
+    assert pickle.loads(pickle.dumps(bits)) == bits
